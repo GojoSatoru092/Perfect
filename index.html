@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💖</title>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@500;600&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  /* DARK ROMANTIC BACKGROUND */
+  background: radial-gradient(circle at center, #1a001a, #3d003d, #000000); 
+  color: #fff;
+  height: 100vh;
+  overflow: hidden;
+  font-family: 'Poppins', sans-serif;
+  transition: background 1s ease;
+}
+
+/* Slides */
+.slide {
+  height: 100vh;
+  max-width: 380px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+  transition: opacity 1s ease;
+}
+
+.hidden { display: none; opacity: 0; }
+
+/* First slide */
+#slide1 h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 2rem;
+  font-weight: 600;
+  margin-bottom: 25px;
+  letter-spacing: 0.5px;
+}
+
+button {
+  padding: 14px 34px;
+  border: none;
+  border-radius: 40px;
+  background: linear-gradient(135deg, #ffffff, #f2f2f2);
+  color: #000;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 10px 25px rgba(255,255,255,0.15);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 35px rgba(255,255,255,0.25);
+}
+
+/* Text slide */
+#slide2 {
+  padding-top: 10vh;
+}
+
+#text {
+  font-family: 'Great Vibes', cursive; /* romantic script font */
+  font-size: 2.2rem; /* bigger */
+  line-height: 1.7;
+  letter-spacing: 0.5px;
+  color: #ff6f91; /* romantic pink */
+
+  /* soft glass/chat card */
+  background: rgba(255,255,255,0.05); /* subtle glass on dark */
+  backdrop-filter: blur(12px);
+  border-radius: 25px;
+  box-shadow: 0 0 30px rgba(255,255,255,0.05); /* subtle shadow only */
+  padding: 28px 24px;
+  min-height: auto;
+  max-width: 100%;
+  opacity: 0;
+  transition: opacity 1s ease;
+  border: none; /* remove line/border */
+  position: relative;
+}
+
+@keyframes blink {
+  0%, 50%, 100% { opacity: 1; }
+  25%, 75% { opacity: 0; }
+}
+
+/* Heartbeat for last line */
+.heartbeat {
+  animation: beat 1.2s infinite;
+}
+
+@keyframes beat {
+  0%   { transform: scale(1); }
+  25%  { transform: scale(1.05); }
+  40%  { transform: scale(1); }
+}
+
+/* Fade in/out at the end */
+.fade-out {
+  opacity: 0 !important;
+  transition: opacity 2s ease;
+}
+
+.fade-in {
+  opacity: 1 !important;
+  transition: opacity 2s ease;
+}
+
+/* Mobile tweaks */
+@media (max-width: 360px) {
+  #text {
+    font-size: 1.8rem;
+    padding: 20px;
+  }
+  .cursor {
+    height: 1.3em;
+    width: 2px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- SLIDE 1 -->
+<div class="slide fade-in" id="slide1">
+  <h2>I made something for you</h2>
+  <button id="nextBtn">Next →</button>
+</div>
+
+<!-- SLIDE 2 -->
+<div class="slide hidden" id="slide2">
+  <div id="text"></div><span class="cursor"></span>
+</div>
+
+<audio id="song" src="perfect.mp3" preload="auto"></audio>
+
+<script>
+const nextBtn = document.getElementById("nextBtn");
+const slide1 = document.getElementById("slide1");
+const slide2 = document.getElementById("slide2");
+const textEl = document.getElementById("text");
+const song = document.getElementById("song");
+
+const TYPE_SPEED = 55;
+
+const lyrics = [
+  { text: "We are still kids and we're so in love", time: 0 },
+  { text: "Fightin' against all odds", time: 5.5 },
+  { text: "I know we'll be alright this time", time: 10.5 },
+  { text: "Darling, just hold my hand", time: 16.7 },
+  { text: "Be my girl, I'll be your man", time: 21.5 },
+  { text: "I see my future in your eyes", time: 24.5 },
+  { text: "Baby", time: 30, final: true }
+];
+
+let baseTime = null;
+let currentLine = -1;
+let typingInterval = null;
+
+nextBtn.addEventListener("click", async () => {
+  slide1.classList.add("fade-out");
+  setTimeout(() => {
+    slide1.classList.add("hidden");
+    slide2.classList.remove("hidden");
+    slide2.classList.add("fade-in");
+    textEl.style.opacity = 1;
+  }, 1000);
+
+  currentLine = -1;
+  baseTime = null;
+  song.currentTime = 0;
+
+  try { await song.play(); } catch {}
+});
+
+function syncLoop() {
+  if (!song.paused) {
+    if (baseTime === null && song.currentTime > 0.3) {
+      baseTime = song.currentTime;
+    }
+
+    if (baseTime !== null && currentLine + 1 < lyrics.length) {
+      const next = lyrics[currentLine + 1];
+      const typingDuration = (next.text.length * TYPE_SPEED) / 1000;
+      const triggerTime = next.time - typingDuration;
+      const t = song.currentTime - baseTime;
+
+      if (t >= triggerTime) {
+        currentLine++;
+        typeLine(next);
+
+        // fade out after final line
+        if (next.final) {
+          setTimeout(() => {
+            slide2.classList.add("fade-out");
+          }, 2000); // 2s after last line
+        }
+      }
+    }
+  }
+  requestAnimationFrame(syncLoop);
+}
+
+requestAnimationFrame(syncLoop);
+
+function typeLine(lineObj) {
+  if (typingInterval) clearInterval(typingInterval);
+
+  textEl.classList.remove("heartbeat");
+  textEl.innerHTML = "";
+
+  let i = 0;
+  typingInterval = setInterval(() => {
+    textEl.innerHTML += lineObj.text.charAt(i);
+    i++;
+
+    if (i >= lineObj.text.length) {
+      clearInterval(typingInterval);
+      if (lineObj.final) textEl.classList.add("heartbeat");
+    }
+  }, TYPE_SPEED);
+}
+</script>
+
+</body>
+</html>
